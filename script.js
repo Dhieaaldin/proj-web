@@ -41,29 +41,13 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // --- 3. "Base de Données" JS (localStorage) ---
-    const DB_KEY = 'lumina_db';
-
-    const db = {
-        save: (data) => {
-            const reservations = db.get();
-            reservations.push({
-                ...data,
-                id: Date.now(),
-                timestamp: new Date().toISOString()
-            });
-            localStorage.setItem(DB_KEY, JSON.stringify(reservations));
-        },
-        get: () => {
-            const data = localStorage.getItem(DB_KEY);
-            return data ? JSON.parse(data) : [];
-        }
-    };
+    // --- 3. Base de Données "JS Fullstack" (Node.js + MySQL) ---
+    const API_URL = 'http://localhost:3000/reserve';
 
     const reserveForm = document.getElementById('reserve-form');
-
+    
     if (reserveForm) {
-        reserveForm.addEventListener('submit', (e) => {
+        reserveForm.addEventListener('submit', async (e) => {
             e.preventDefault();
 
             // Préparer les données
@@ -75,20 +59,28 @@ document.addEventListener('DOMContentLoaded', () => {
             };
 
             try {
-                // Opération "Directe" sur la BD JS
-                db.save(reservationData);
+                // Appel au serveur Node.js (JS Direct)
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(reservationData),
+                });
 
-                // Feedback visuel premium
-                alert('Félicitations ' + reservationData.name + ' ! Votre réservation pour le ' + reservationData.date + ' à ' + reservationData.time + ' a été enregistrée directement dans la base de données locale JS.');
+                const data = await response.json();
 
-                modal.style.display = 'none';
-                reserveForm.reset();
-
-                // Log pour démo
-                console.log('Base de données à jour :', db.get());
+                if (data.status === 'success') {
+                    // Feedback visuel premium
+                    alert('Félicitations ' + reservationData.name + ' ! ' + data.message);
+                    modal.style.display = 'none';
+                    reserveForm.reset();
+                } else {
+                    alert('Erreur : ' + data.message);
+                }
             } catch (error) {
-                console.error('Erreur DB:', error);
-                alert('Désolé, une erreur est survenue lors de l\'enregistrement local.');
+                console.error('Erreur Connexion Server:', error);
+                alert('Impossible de contacter le serveur Node.js. Assurez-vous d\'avoir lancé "node server.js" dans votre terminal.');
             }
         });
     }
